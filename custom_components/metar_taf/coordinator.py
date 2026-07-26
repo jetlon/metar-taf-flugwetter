@@ -52,6 +52,26 @@ _WX_PHENOMENON = {
     "NSW": "keine signifikanten Wetterphänomene mehr",
 }
 
+# Bedeckungsgrad-Codes (METAR/TAF-Wolkenschichten und Gesamt-Bewölkung).
+_CLOUD_COVER_TEXT = {
+    "SKC": "Wolkenlos",
+    "CLR": "Wolkenlos",
+    "NSC": "Keine signifikante Bewölkung",
+    "NCD": "Keine Wolken erkannt",
+    "FEW": "Wenige Wolken",
+    "SCT": "Aufgelockerte Bewölkung",
+    "BKN": "Stark bewölkt",
+    "OVC": "Bedeckte Wolken",
+    "VV": "Himmel verdeckt",
+}
+
+
+def decode_cloud_cover(code: str | None) -> str | None:
+    """Übersetzt einen Bedeckungsgrad-Code (z. B. 'OVC') in ausgeschriebenen deutschen Text."""
+    if not code:
+        return None
+    return _CLOUD_COVER_TEXT.get(code, code)
+
 
 def degrees_to_compass(degrees: float | None) -> str | None:
     """Wandelt eine Windrichtung in Grad in die 16-Punkte-Himmelsrichtung um."""
@@ -109,7 +129,8 @@ def _epoch_to_iso(epoch: int | None) -> str | None:
 def _clouds_to_layers(clouds: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return [
         {
-            "bedeckung": layer.get("cover"),
+            "bedeckung": decode_cloud_cover(layer.get("cover")),
+            "bedeckung_code": layer.get("cover"),
             "hoehe_ft": layer.get("base"),
             "typ": layer.get("type"),
         }
@@ -134,7 +155,8 @@ def _parse_metar(entry: dict[str, Any]) -> dict[str, Any]:
         "visibility_at_least": visibility_at_least,
         "visibility_raw": visibility_raw,
         "pressure": entry.get("altim"),
-        "cloud_cover": entry.get("cover"),
+        "cloud_cover": decode_cloud_cover(entry.get("cover")),
+        "cloud_cover_code": entry.get("cover"),
         "cloud_layers": _clouds_to_layers(entry.get("clouds")),
         "flight_category": entry.get("fltCat"),
         "weather_phenomena": decode_weather(wx_code),

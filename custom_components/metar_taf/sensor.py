@@ -199,7 +199,10 @@ class MetarTafSensor(CoordinatorEntity[MetarTafCoordinator], SensorEntity):
                 "rohwert": data.get("visibility_raw"),
             }
         if key == "cloud_cover":
-            return {"schichten": data.get("cloud_layers", [])}
+            return {
+                "code": data.get("cloud_cover_code"),
+                "schichten": data.get("cloud_layers", []),
+            }
         if key == "flight_category":
             return {"roh_metar": data.get("raw_metar")}
         if key == "weather_phenomena":

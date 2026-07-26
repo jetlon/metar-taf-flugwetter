@@ -59,7 +59,8 @@ GitHub-Release/Tag im Repo veröffentlicht wird.
    - Windböen (km/h) – nur vorhanden, wenn im METAR gemeldet
    - Sichtweite (km) – mit Attribut "mindestens" (bei Cap wie ">6 SM")
    - Luftdruck / QNH (hPa)
-   - Bewölkung – dichteste Schicht als Zustand, alle Schichten
+   - Bewölkung – dichteste Schicht als ausgeschriebener deutscher Text
+     (z. B. "Bedeckte Wolken" statt "OVC"), Rohcode sowie alle Schichten
      (Bedeckungsgrad + Höhe) als Attribut
    - Flugkategorie (VFR/MVFR/IFR/LIFR) – mit Roh-METAR-Text als Attribut
    - Wetterphänomene – vereinfacht ins Deutsche übersetzt (z. B.
