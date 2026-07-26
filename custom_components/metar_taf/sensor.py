@@ -13,7 +13,6 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    DEGREE,
     UnitOfLength,
     UnitOfPressure,
     UnitOfSpeed,
@@ -55,9 +54,7 @@ SENSOR_DESCRIPTIONS: tuple[MetarTafSensorDescription, ...] = (
         key="wind_direction",
         translation_key="wind_direction",
         name="Windrichtung",
-        native_unit_of_measurement=DEGREE,
         icon="mdi:compass-outline",
-        state_class=SensorStateClass.MEASUREMENT,
     ),
     MetarTafSensorDescription(
         key="wind_speed",
@@ -177,6 +174,11 @@ class MetarTafSensor(CoordinatorEntity[MetarTafCoordinator], SensorEntity):
             return dt_util.parse_datetime(value) if value else None
         if self.entity_description.key == "weather_phenomena":
             return value or "Kein signifikantes Wetter"
+        if self.entity_description.key == "wind_direction":
+            data = self.coordinator.data
+            if data.get("wind_direction_variable"):
+                return "Variabel"
+            return degrees_to_compass(value)
         return value
 
     @property
@@ -188,9 +190,8 @@ class MetarTafSensor(CoordinatorEntity[MetarTafCoordinator], SensorEntity):
         key = self.entity_description.key
 
         if key == "wind_direction":
-            compass = degrees_to_compass(data.get("wind_direction"))
             return {
-                "himmelsrichtung": compass,
+                "grad": data.get("wind_direction"),
                 "variabel": data.get("wind_direction_variable", False),
             }
         if key == "visibility":

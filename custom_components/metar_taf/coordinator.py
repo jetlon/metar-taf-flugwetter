@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -71,6 +72,64 @@ def decode_cloud_cover(code: str | None) -> str | None:
     if not code:
         return None
     return _CLOUD_COVER_TEXT.get(code, code)
+
+
+# Bedeckungsgrad-Rangfolge, um aus einer TAF-Wolkenschichtenliste die
+# dichteste Schicht zu bestimmen (METAR liefert das bereits fertig im
+# Feld "cover", TAF-Vorhersageperioden aber nicht).
+_COVER_RANK = {"SKC": 0, "CLR": 0, "NSC": 0, "NCD": 0, "FEW": 1, "SCT": 2, "BKN": 3, "OVC": 4, "VV": 4}
+
+
+def _densest_cover_code(clouds: list[dict[str, Any]] | None) -> str | None:
+    if not clouds:
+        return "SKC"
+    return max((c.get("cover") for c in clouds), key=lambda code: _COVER_RANK.get(code, 0))
+
+
+def to_ha_condition(wx_code: str | None, cover_code: str | None) -> str:
+    """Bildet METAR-Wettercode + Bedeckungsgrad auf einen Home-Assistant-Standardzustand ab.
+
+    Vereinfachte Zuordnung für die gängigsten europäischen Meldungen;
+    Tag/Nacht-Unterscheidung ("sunny" vs. "clear-night") übernimmt die
+    Weather-Entity anhand von sun.sun.
+    """
+    code = (wx_code or "").upper()
+
+    def has(*tokens: str) -> bool:
+        return any(token in code for token in tokens)
+
+    if has("TS"):
+        return "lightning-rainy" if has("RA", "SH", "DZ", "GR", "GS", "SN") else "lightning"
+    if has("GR", "GS", "PL"):
+        return "hail"
+    if has("SN", "SG") and has("RA", "DZ"):
+        return "snowy-rainy"
+    if has("SN", "SG"):
+        return "snowy"
+    if has("RA", "DZ", "SH"):
+        return "pouring" if code.startswith("+") else "rainy"
+    if has("FG", "BR", "HZ", "FU", "VA", "DU", "SA"):
+        return "fog"
+    if has("SQ", "FC", "SS", "DS"):
+        return "exceptional"
+
+    if cover_code in ("OVC", "VV", "BKN"):
+        return "cloudy"
+    if cover_code in ("SCT", "FEW"):
+        return "partlycloudy"
+    return "sunny"
+
+
+def calc_relative_humidity(temp_c: float | None, dewpoint_c: float | None) -> float | None:
+    """Berechnet die relative Luftfeuchtigkeit aus Temperatur/Taupunkt (Magnus-Formel)."""
+    if temp_c is None or dewpoint_c is None:
+        return None
+
+    def saturation_vapor_pressure(t: float) -> float:
+        return 6.112 * math.exp((17.62 * t) / (243.12 + t))
+
+    humidity = 100 * saturation_vapor_pressure(dewpoint_c) / saturation_vapor_pressure(temp_c)
+    return round(min(max(humidity, 0), 100), 1)
 
 
 def degrees_to_compass(degrees: float | None) -> str | None:
@@ -161,6 +220,8 @@ def _parse_metar(entry: dict[str, Any]) -> dict[str, Any]:
         "flight_category": entry.get("fltCat"),
         "weather_phenomena": decode_weather(wx_code),
         "weather_phenomena_code": wx_code,
+        "humidity": calc_relative_humidity(entry.get("temp"), entry.get("dewp")),
+        "condition": to_ha_condition(wx_code, entry.get("cover")),
         "raw_metar": entry.get("rawOb"),
         "observation_time": entry.get("reportTime"),
         "station_name": entry.get("name"),
@@ -180,6 +241,8 @@ def _parse_taf(entry: dict[str, Any] | None) -> dict[str, Any]:
     periods = []
     for fcst in entry.get("fcsts", []):
         visib_km, visib_at_least, visib_raw = _parse_visibility(fcst.get("visib"))
+        clouds = fcst.get("clouds")
+        wx_code = fcst.get("wxString")
         periods.append({
             "von": _epoch_to_iso(fcst.get("timeFrom")),
             "bis": _epoch_to_iso(fcst.get("timeTo")),
@@ -191,8 +254,9 @@ def _parse_taf(entry: dict[str, Any] | None) -> dict[str, Any]:
             "sicht_km": visib_km,
             "sicht_mindestens": visib_at_least,
             "sicht_rohwert": visib_raw,
-            "wolken": _clouds_to_layers(fcst.get("clouds")),
-            "wetter": decode_weather(fcst.get("wxString")),
+            "wolken": _clouds_to_layers(clouds),
+            "wetter": decode_weather(wx_code),
+            "bedingung": to_ha_condition(wx_code, _densest_cover_code(clouds)),
         })
 
     return {

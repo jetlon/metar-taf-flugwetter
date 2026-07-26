@@ -38,6 +38,7 @@ GitHub-Release/Tag im Repo veröffentlicht wird.
        coordinator.py
        manifest.json
        sensor.py
+       weather.py
        strings.json
        translations/de.json
    ```
@@ -52,9 +53,12 @@ GitHub-Release/Tag im Repo veröffentlicht wird.
    **Konfigurieren** ändern (ICAO-Code nur durch Neueinrichtung).
 
 4. Es erscheint ein Gerät mit folgenden Entities:
+
+   **Sensoren:**
    - Temperatur (°C)
    - Taupunkt (°C)
-   - Windrichtung (°) – mit Attribut "Himmelsrichtung" und "variabel"
+   - Windrichtung – als Himmelsrichtung (z. B. "NW"), Gradzahl als
+     Attribut "grad"; bei variablem Wind Zustand "Variabel"
    - Windgeschwindigkeit (km/h)
    - Windböen (km/h) – nur vorhanden, wenn im METAR gemeldet
    - Sichtweite (km) – mit Attribut "mindestens" (bei Cap wie ">6 SM")
@@ -71,6 +75,16 @@ GitHub-Release/Tag im Repo veröffentlicht wird.
      Wolken, Wetter, Änderungstyp wie TEMPO/BECMG/PROB30) sowie der
      Roh-TAF-Text liegen als Attribut "vorhersage" vor
 
+   **Weather-Entity** (nutzbar für die Standard-Wetterkarte in Lovelace):
+   - Zustand (sunny/cloudy/rainy/snowy/fog/lightning/... nach
+     Home-Assistant-Standard, inkl. Tag/Nacht-Unterscheidung über die
+     Sonnenstand-Entity), Temperatur, Luftdruck, rel. Luftfeuchtigkeit
+     (aus Temperatur/Taupunkt berechnet), Windgeschwindigkeit/-böen/
+     -richtung, Sichtweite
+   - Stündliche Vorhersage aus den TAF-Zeitfenstern (Zustand, Wind,
+     Sicht) – abrufbar über `weather.get_forecasts` bzw. automatisch in
+     der Wetterkarte
+
 ## Warum nicht direkt metar-taf.com auslesen?
 
 metar-taf.com ist durch eine Cloudflare Managed Challenge geschützt;
@@ -78,6 +92,22 @@ einfache HTTP-Requests (auch von Home Assistant aus) erhalten nur eine
 JavaScript-Challenge-Seite statt der eigentlichen Daten. Die NOAA
 Aviation Weather API liefert dieselben METAR/TAF-Rohdaten offiziell,
 kostenlos und ohne Bot-Schutz.
+
+## Wie oft aktualisieren sich die Daten?
+
+- **METAR** wird an den meisten Flugplätzen stündlich zur vollen Stunde
+  ausgegeben; automatisierte Stationen (im Rohtext an "AUTO" erkennbar,
+  wie bei EDHL) melden meist **alle 30 Minuten**. Bei signifikanten
+  Wetteränderungen kommt dazwischen eine SPECI-Sondermeldung.
+- **TAF** wird nur **4× täglich** (00/06/12/18 UTC) neu herausgegeben
+  und gilt jeweils 24–30 Stunden; bei größeren Abweichungen gibt es
+  TAF-Amendments (TAF AMD).
+- Das in dieser Integration einstellbare **Abfrageintervall** (Standard
+  15 Minuten, änderbar über "Konfigurieren") bestimmt nur, wie oft
+  *diese Integration* bei der NOAA-API nachfragt – nicht, wie oft sich
+  die Daten dort selbst ändern. 15 Minuten sind ausreichend, um keine
+  METAR-Aktualisierung zu verpassen, ohne die kostenlose API unnötig
+  oft abzufragen.
 
 ## Mehrere Flugplätze
 
