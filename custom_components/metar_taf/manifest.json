@@ -1,0 +1,11 @@
+{
+  "domain": "metar_taf",
+  "name": "METAR/TAF Flugwetter",
+  "codeowners": ["@jetlon"],
+  "config_flow": true,
+  "documentation": "https://github.com/jetlon/metar-taf-flugwetter",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/jetlon/metar-taf-flugwetter/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

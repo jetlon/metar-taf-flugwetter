@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "METAR/TAF Flugwetter",
+        "description": "Richtet eine Flugwetter-Station über die NOAA Aviation Weather API ein.",
+        "data": {
+          "icao": "ICAO-Code (z. B. EDHL)",
+          "scan_interval_minutes": "Abfrageintervall (Minuten)"
+        },
+        "data_description": {
+          "icao": "Der 4-stellige ICAO-Code des Flugplatzes.",
+          "scan_interval_minutes": "Wie oft METAR/TAF abgerufen werden. METAR wird meist alle 30-60 Minuten aktualisiert."
+        }
+      }
+    },
+    "error": {
+      "invalid_icao": "Für diesen ICAO-Code wurden keine METAR-Daten gefunden."
+    },
+    "abort": {
+      "already_configured": "Diese Station ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "METAR/TAF Flugwetter – Optionen",
+        "data": {
+          "scan_interval_minutes": "Abfrageintervall (Minuten)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": { "name": "Temperatur" },
+      "dewpoint": { "name": "Taupunkt" },
+      "wind_direction": { "name": "Windrichtung" },
+      "wind_speed": { "name": "Windgeschwindigkeit" },
+      "wind_gust": { "name": "Windböen" },
+      "visibility": { "name": "Sichtweite" },
+      "pressure": { "name": "Luftdruck (QNH)" },
+      "cloud_cover": { "name": "Bewölkung" },
+      "flight_category": { "name": "Flugkategorie" },
+      "weather_phenomena": { "name": "Wetterphänomene" },
+      "observation_time": { "name": "Beobachtungszeit" },
+      "taf_valid_until": { "name": "TAF gültig bis" }
+    }
+  }
+}
