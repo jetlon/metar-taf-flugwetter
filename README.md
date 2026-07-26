@@ -88,3 +88,22 @@ Die Integration unterstützt mehrere Instanzen – einfach über
 - GitHub: https://github.com/jetlon/metar-taf-flugwetter
 - Releases: https://github.com/jetlon/metar-taf-flugwetter/releases
 - Issues/Bugs: https://github.com/jetlon/metar-taf-flugwetter/issues
+
+## Haftungsausschluss
+
+Diese Integration dient ausschließlich privaten Zwecken (z. B.
+Home-Assistant-Dashboards, Automationen, allgemeines Wetterinteresse)
+und **nicht der Flugvorbereitung, Flugplanung oder sonstigen
+sicherheitsrelevanten Nutzung im Luftverkehr**. Für die Flugplanung
+sind ausschließlich die offiziellen, vom Luftfahrt-Wetterdienst (z. B.
+DWD) freigegebenen METAR-/TAF-Meldungen sowie NOTAMs über zugelassene
+Quellen (z. B. AIP, DWD AVIMET, offizielle Briefing-Systeme) zu
+verwenden.
+
+Die Daten stammen von der öffentlichen NOAA Aviation Weather API und
+werden unverändert bzw. automatisiert umgerechnet/übersetzt
+übernommen. Es besteht keine Kontrolle über Richtigkeit,
+Vollständigkeit, Aktualität oder Verfügbarkeit dieser Quelle;
+Übersetzungs- und Umrechnungsfehler in dieser Integration sind nicht
+auszuschließen. Nutzung auf eigene Verantwortung, ohne jegliche
+Gewährleistung.
